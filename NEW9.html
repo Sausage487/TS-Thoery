@@ -1,0 +1,3818 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>A + B–C 多情境過渡態動畫</title>
+
+  <!--
+    Plotly 用於建立 3D 勢能面與 2D 等高線圖。
+    開啟網頁時需要網路連線。
+  -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+  <style>
+    :root {
+      --blue: #2563eb;
+      --cyan: #00d9ff;
+      --red: #dc2626;
+      --green: #16a34a;
+      --orange: #d97706;
+      --purple: #7c3aed;
+      --gray: #64748b;
+      --dark: #172033;
+      --border: #dbe4ef;
+      --background: #edf2f8;
+      --panel: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      color: #1f2937;
+      background: var(--background);
+
+      font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        "Noto Sans TC",
+        Arial,
+        sans-serif;
+    }
+
+    /* ======================================================
+       整體單一畫面
+       ====================================================== */
+
+    .dashboard {
+      width: 100%;
+      height: 100vh;
+      padding: 6px;
+
+      display: grid;
+      grid-template-rows:
+        minmax(52px, auto)
+        minmax(0, 1.38fr)
+        minmax(0, 0.92fr);
+
+      gap: 6px;
+    }
+
+    .panel {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+
+      background: var(--panel);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+
+      box-shadow:
+        0 4px 14px rgba(15, 23, 42, 0.07);
+    }
+
+    /* ======================================================
+       上方標題列
+       ====================================================== */
+
+    .header-panel {
+      padding: 6px 10px;
+
+      display: grid;
+      grid-template-columns:
+        minmax(170px, 0.75fr)
+        minmax(330px, 1.45fr)
+        minmax(310px, 1fr);
+
+      align-items: stretch;
+      gap: 9px;
+    }
+
+    .header-title-box {
+      min-width: 0;
+      min-height: 0;
+
+      padding: 3px 6px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      overflow: hidden;
+    }
+
+    .header-title-box h1 {
+      width: 100%;
+      margin: 0;
+
+      color: #173b67;
+
+      text-align: center;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.15;
+
+      white-space: nowrap;
+    }
+
+    .reaction-box {
+      min-width: 0;
+      min-height: 0;
+
+      padding: 5px 10px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      overflow: hidden;
+
+      border-left: 5px solid var(--blue);
+      border-radius: 7px;
+
+      color: #173b67;
+      background: #eef6ff;
+
+      text-align: center;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.2;
+
+      white-space: nowrap;
+    }
+
+    /* ======================================================
+       醒目的反應情境選擇區
+       ====================================================== */
+
+    .scenario-header {
+      min-width: 0;
+      min-height: 0;
+
+      padding: 6px 9px;
+
+      display: grid;
+      grid-template-columns:
+        minmax(95px, 0.65fr)
+        minmax(180px, 1.35fr);
+
+      align-items: center;
+      gap: 7px;
+
+      overflow: hidden;
+
+      background:
+        linear-gradient(
+          135deg,
+          #fff7cc 0%,
+          #ffd166 100%
+        );
+
+      border: 2px solid #f59e0b;
+      border-radius: 9px;
+
+      box-shadow:
+        0 3px 10px rgba(245, 158, 11, 0.35);
+
+      animation:
+        scenarioAttention 0.8s ease-in-out 3;
+
+      transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .scenario-header:hover {
+      transform: translateY(-1px);
+
+      box-shadow:
+        0 5px 15px rgba(234, 88, 12, 0.45);
+    }
+
+    .scenario-label-box {
+      min-width: 0;
+      min-height: 0;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      overflow: hidden;
+    }
+
+    .scenario-header label {
+      width: 100%;
+
+      color: #7c2d12;
+
+      text-align: center;
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1.15;
+
+      white-space: nowrap;
+    }
+
+    .select-wrapper {
+      min-width: 0;
+      min-height: 0;
+
+      display: flex;
+      align-items: stretch;
+
+      overflow: hidden;
+    }
+
+    .scenario-header select {
+      width: 100%;
+      min-width: 0;
+      min-height: 30px;
+      padding: 5px 25px 5px 8px;
+
+      overflow: hidden;
+
+      border: 2px solid #c2410c;
+      border-radius: 7px;
+
+      color: #ffffff;
+      background-color: #ea580c;
+
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.2;
+
+      cursor: pointer;
+      outline: none;
+
+      box-shadow:
+        0 2px 7px rgba(194, 65, 12, 0.3);
+
+      transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .scenario-header select:hover {
+      background-color: #c2410c;
+      border-color: #9a3412;
+
+      box-shadow:
+        0 4px 12px rgba(194, 65, 12, 0.45);
+    }
+
+    .scenario-header select:focus {
+      background-color: #c2410c;
+      border-color: #7c2d12;
+
+      box-shadow:
+        0 0 0 4px rgba(251, 146, 60, 0.35);
+    }
+
+    .scenario-header select option {
+      color: #1f2937;
+      background: #ffffff;
+      font-weight: 600;
+    }
+
+    @keyframes scenarioAttention {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.025);
+
+        box-shadow:
+          0 0 18px rgba(234, 88, 12, 0.7);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    /* ======================================================
+       3D 與 2D 圖形區
+       ====================================================== */
+
+    .plots-panel {
+      padding: 4px;
+
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .plot-card {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+
+      display: grid;
+      grid-template-rows:
+        minmax(25px, auto)
+        minmax(0, 1fr);
+
+      border: 1px solid var(--border);
+      border-radius: 7px;
+
+      background: #ffffff;
+    }
+
+    .plot-title-box {
+      min-width: 0;
+      min-height: 0;
+
+      padding: 3px 6px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      overflow: hidden;
+
+      background: #f8fbff;
+    }
+
+    .plot-title {
+      width: 100%;
+      margin: 0;
+
+      color: #24558a;
+
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.15;
+
+      white-space: nowrap;
+    }
+
+    #pes3D,
+    #pes2D {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    /* ======================================================
+       下方動畫與控制區
+       ====================================================== */
+
+    .animation-panel {
+      padding: 4px;
+
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1.46fr)
+        minmax(400px, 1fr);
+
+      gap: 5px;
+    }
+
+    /* ======================================================
+       分子動畫
+       ====================================================== */
+
+    .molecule-card {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+
+      display: grid;
+      grid-template-rows:
+        minmax(25px, auto)
+        minmax(0, 1fr);
+
+      border: 1px solid var(--border);
+      border-radius: 7px;
+
+      background:
+        radial-gradient(
+          circle at center,
+          #ffffff 0%,
+          #f2f7ff 65%,
+          #e5edf7 100%
+        );
+    }
+
+    .animation-title-box {
+      min-width: 0;
+      min-height: 0;
+
+      padding: 3px 6px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      overflow: hidden;
+
+      background: rgba(248, 251, 255, 0.94);
+    }
+
+    .animation-title-box h2 {
+      width: 100%;
+      margin: 0;
+
+      color: #24558a;
+
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.15;
+
+      white-space: nowrap;
+    }
+
+    #moleculeSvg {
+      display: block;
+
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .atom-circle {
+      stroke: #ffffff;
+      stroke-width: 4;
+
+      filter:
+        drop-shadow(0 4px 5px rgba(0, 0, 0, 0.22));
+    }
+
+    .atom-label {
+      text-anchor: middle;
+      dominant-baseline: middle;
+
+      font-size: 23px;
+      font-weight: 800;
+
+      pointer-events: none;
+    }
+
+    .bond-line {
+      stroke-linecap: round;
+    }
+
+    .distance-label {
+      fill: #334155;
+
+      text-anchor: middle;
+
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .state-label {
+      fill: #173b67;
+
+      text-anchor: middle;
+
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .energy-label {
+      fill: #475569;
+
+      text-anchor: middle;
+
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .outcome-label {
+      fill: #475569;
+
+      text-anchor: middle;
+
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .dagger-label {
+      fill: var(--red);
+
+      text-anchor: middle;
+
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    /* ======================================================
+       控制面板
+       ====================================================== */
+
+    .control-card {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+
+      padding: 5px;
+
+      display: grid;
+      grid-template-columns:
+        minmax(160px, 0.78fr)
+        minmax(230px, 1.22fr);
+
+      grid-template-rows:
+        minmax(35px, auto)
+        minmax(28px, auto)
+        minmax(0, 1fr);
+
+      gap: 5px 7px;
+
+      border: 1px solid var(--border);
+      border-radius: 7px;
+
+      background: #f8fbff;
+    }
+
+    /* ======================================================
+       按鈕
+       ====================================================== */
+
+    .button-row {
+      grid-column: 1;
+      grid-row: 1;
+
+      min-width: 0;
+      min-height: 0;
+
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    button {
+      min-width: 0;
+      min-height: 0;
+      padding: 4px;
+
+      overflow: hidden;
+
+      border: none;
+      border-radius: 6px;
+
+      color: #ffffff;
+      background: var(--blue);
+
+      cursor: pointer;
+
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      opacity: 0.88;
+    }
+
+    #pauseButton {
+      background: var(--gray);
+    }
+
+    #resetButton {
+      background: var(--orange);
+    }
+
+    /* ======================================================
+       滑桿
+       ====================================================== */
+
+    .slider-group {
+      min-width: 0;
+      min-height: 0;
+
+      display: grid;
+      grid-template-rows:
+        minmax(14px, auto)
+        minmax(12px, auto);
+
+      gap: 2px;
+
+      overflow: hidden;
+    }
+
+    .progress-slider-group {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .speed-slider-group {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .slider-label-box {
+      min-width: 0;
+      min-height: 0;
+
+      display: flex;
+      align-items: center;
+
+      overflow: hidden;
+    }
+
+    .slider-group label {
+      width: 100%;
+
+      display: flex;
+      justify-content: space-between;
+      gap: 5px;
+
+      color: #334155;
+
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.1;
+
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 13px;
+      margin: 0;
+
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    /* ======================================================
+       進度條
+       ====================================================== */
+
+    .progress-container {
+      grid-column: 1;
+      grid-row: 2;
+
+      min-width: 0;
+      min-height: 0;
+
+      display: grid;
+      grid-template-rows: 8px minmax(12px, auto);
+      gap: 2px;
+
+      align-self: center;
+
+      overflow: hidden;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+
+      overflow: hidden;
+
+      border-radius: 20px;
+      background: #dbe5f1;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+
+      border-radius: 20px;
+
+      background:
+        linear-gradient(
+          90deg,
+          var(--blue),
+          var(--red) 50%,
+          var(--green)
+        );
+    }
+
+    .progress-labels {
+      min-width: 0;
+      min-height: 0;
+
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      overflow: hidden;
+
+      color: #64748b;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+
+      white-space: nowrap;
+    }
+
+    /* ======================================================
+       即時資料表格
+       ====================================================== */
+
+    .data-table-wrapper {
+      grid-column: 1;
+      grid-row: 3;
+
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .data-table {
+      width: 100%;
+      height: 100%;
+
+      table-layout: fixed;
+      border-collapse: collapse;
+
+      font-size: 12px;
+      line-height: 1.1;
+    }
+
+    .data-table th,
+    .data-table td {
+      min-width: 0;
+      padding: 2px 4px;
+
+      overflow: hidden;
+
+      border: 1px solid var(--border);
+
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .data-table th {
+      width: 47%;
+
+      color: #173b67;
+      background: #eef6ff;
+
+      font-weight: 800;
+    }
+
+    .data-table td {
+      color: #334155;
+      background: #ffffff;
+
+      font-weight: 700;
+    }
+
+    /* ======================================================
+       事件說明
+       ====================================================== */
+
+    .status-box {
+      grid-column: 2;
+      grid-row: 3;
+
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+
+      padding: 10px 12px;
+
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: stretch;
+
+      border-left: 7px solid var(--blue);
+      border-radius: 8px;
+
+      color: #1e293b;
+      background: #ffffff;
+
+      font-size: 16px;
+
+      box-shadow:
+        inset 0 0 0 1px rgba(148, 163, 184, 0.45),
+        0 3px 10px rgba(15, 23, 42, 0.08);
+
+      transition:
+        border-left-color 0.2s ease;
+    }
+
+    .status-box strong {
+      display: block;
+
+      margin: 0 0 0.3em;
+
+      color: #173b67;
+
+      font-size: 1em;
+      font-weight: 900;
+      line-height: 1.18;
+
+      overflow-wrap: anywhere;
+    }
+
+    #statusDescription {
+      display: block;
+
+      margin: 0;
+
+      color: #334155;
+
+      font-size: 0.82em;
+      font-weight: 650;
+      line-height: 1.4;
+
+      overflow-wrap: anywhere;
+    }
+
+    /* ======================================================
+       較小螢幕
+       ====================================================== */
+
+    @media (max-height: 750px) {
+      .dashboard {
+        padding: 3px;
+        gap: 3px;
+
+        grid-template-rows:
+          minmax(44px, auto)
+          minmax(0, 1.42fr)
+          minmax(0, 0.76fr);
+      }
+
+      .header-panel {
+        padding: 3px 6px;
+        gap: 5px;
+      }
+
+      .scenario-header {
+        padding: 3px 6px;
+      }
+
+      .plots-panel,
+      .animation-panel {
+        padding: 3px;
+        gap: 3px;
+      }
+
+      .control-card {
+        padding: 3px;
+        gap: 3px 5px;
+      }
+
+      .status-box {
+        padding: 6px 8px;
+      }
+
+      .progress-labels {
+        display: none;
+      }
+
+      .progress-container {
+        grid-template-rows: 8px;
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .header-panel {
+        grid-template-columns:
+          minmax(150px, 0.65fr)
+          minmax(280px, 1.25fr)
+          minmax(270px, 1fr);
+      }
+
+      .animation-panel {
+        grid-template-columns:
+          minmax(0, 1.15fr)
+          minmax(390px, 1fr);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="dashboard">
+
+    <!-- ====================================================
+         上方標題列
+         ==================================================== -->
+
+    <header class="panel header-panel">
+
+      <div class="header-title-box auto-fit-container">
+        <h1
+          id="mainTitle"
+          class="auto-fit-text"
+          data-min-font="11"
+          data-max-font="28"
+          data-single-line="true"
+        >
+          A + B–C 多情境反應
+        </h1>
+      </div>
+
+      <div
+        id="headerReaction"
+        class="reaction-box auto-fit-text"
+        data-min-font="11"
+        data-max-font="27"
+        data-single-line="true"
+      >
+        A + B–C → [A···B···C]‡ → A–B + C
+      </div>
+
+      <div class="scenario-header">
+
+        <div class="scenario-label-box auto-fit-container">
+          <label
+            for="scenarioSelect"
+            class="auto-fit-text"
+            data-min-font="9"
+            data-max-font="20"
+            data-single-line="true"
+          >
+            ⚗️ 選擇反應情境
+          </label>
+        </div>
+
+        <div class="select-wrapper">
+          <select id="scenarioSelect">
+            <option value="success">
+              1. 成功形成產物
+            </option>
+
+            <option value="lowEnergy">
+              2. 能量不足，能障前折返
+            </option>
+
+            <option value="wrongAngle">
+              3. 碰撞方向錯誤
+            </option>
+
+            <option value="recrossing">
+              4. 過渡態回穿
+            </option>
+
+            <option value="breakOnly">
+              5. 斷鍵成功、成鍵失敗
+            </option>
+
+            <option value="productDissociation">
+              6. 新鍵形成後再次斷裂
+            </option>
+
+            <option value="recombination">
+              7. B–C 斷鍵後重新結合
+            </option>
+
+            <option value="vibration">
+              8. 振動激發但未反應
+            </option>
+          </select>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- ====================================================
+         3D 與 2D 勢能面
+         ==================================================== -->
+
+    <section class="panel plots-panel">
+
+      <article class="plot-card">
+
+        <div class="plot-title-box auto-fit-container">
+          <h2
+            class="plot-title auto-fit-text"
+            data-min-font="9"
+            data-max-font="20"
+            data-single-line="true"
+          >
+            3D 勢能面與目前運動路徑
+          </h2>
+        </div>
+
+        <div id="pes3D"></div>
+      </article>
+
+      <article class="plot-card">
+
+        <div class="plot-title-box auto-fit-container">
+          <h2
+            class="plot-title auto-fit-text"
+            data-min-font="9"
+            data-max-font="20"
+            data-single-line="true"
+          >
+            2D 等高線圖與目前運動路徑
+          </h2>
+        </div>
+
+        <div id="pes2D"></div>
+      </article>
+
+    </section>
+
+    <!-- ====================================================
+         動畫與控制面板
+         ==================================================== -->
+
+    <section class="panel animation-panel">
+
+      <!-- 分子動畫 -->
+      <article class="molecule-card">
+
+        <div class="animation-title-box auto-fit-container">
+          <h2
+            id="animationTitle"
+            class="auto-fit-text"
+            data-min-font="9"
+            data-max-font="20"
+            data-single-line="true"
+          >
+            成功反應：A–B 成鍵，B–C 斷鍵
+          </h2>
+        </div>
+
+        <svg
+          id="moleculeSvg"
+          viewBox="0 0 800 260"
+          preserveAspectRatio="xMidYMid meet"
+          aria-label="A 加 B-C 多情境反應動畫"
+        >
+          <defs>
+            <marker
+              id="arrowHead"
+              markerWidth="10"
+              markerHeight="10"
+              refX="8"
+              refY="3"
+              orient="auto"
+            >
+              <path
+                d="M0,0 L0,6 L9,3 z"
+                fill="#64748b"
+              ></path>
+            </marker>
+          </defs>
+
+          <text
+            id="stateLabel"
+            class="state-label"
+            x="400"
+            y="28"
+          >
+            反應物：A + B–C
+          </text>
+
+          <text
+            id="daggerLabel"
+            class="dagger-label"
+            x="400"
+            y="62"
+            opacity="0"
+          >
+            ‡
+          </text>
+
+          <!-- A–B 鍵 -->
+          <line
+            id="bondAB"
+            class="bond-line"
+            x1="123"
+            y1="130"
+            x2="363"
+            y2="130"
+            stroke="#2563eb"
+            stroke-width="2"
+            stroke-dasharray="10 9"
+            opacity="0.2"
+          ></line>
+
+          <!-- B–C 鍵 -->
+          <line
+            id="bondBC"
+            class="bond-line"
+            x1="437"
+            y1="130"
+            x2="475"
+            y2="130"
+            stroke="#334155"
+            stroke-width="12"
+            opacity="1"
+          ></line>
+
+          <!-- A 原子 -->
+          <circle
+            id="atomA"
+            class="atom-circle"
+            cx="95"
+            cy="130"
+            r="28"
+            fill="#f59e0b"
+            stroke="#b45309"
+          ></circle>
+
+          <text
+            id="labelA"
+            class="atom-label"
+            x="95"
+            y="130"
+            fill="#ffffff"
+          >
+            A
+          </text>
+
+          <!-- B 原子 -->
+          <circle
+            id="atomB"
+            class="atom-circle"
+            cx="400"
+            cy="130"
+            r="37"
+            fill="#2563eb"
+          ></circle>
+
+          <text
+            id="labelB"
+            class="atom-label"
+            x="400"
+            y="130"
+            fill="#ffffff"
+          >
+            B
+          </text>
+
+          <!-- C 原子 -->
+          <circle
+            id="atomC"
+            class="atom-circle"
+            cx="515"
+            cy="130"
+            r="40"
+            fill="#16a34a"
+          ></circle>
+
+          <text
+            id="labelC"
+            class="atom-label"
+            x="515"
+            y="130"
+            fill="#ffffff"
+          >
+            C
+          </text>
+
+          <text
+            id="distanceAB"
+            class="distance-label"
+            x="248"
+            y="91"
+          >
+            A–B：2.65 Å
+          </text>
+
+          <text
+            id="distanceBC"
+            class="distance-label"
+            x="458"
+            y="91"
+          >
+            B–C：1.05 Å
+          </text>
+
+          <text
+            id="svgEnergyLabel"
+            class="energy-label"
+            x="400"
+            y="188"
+          >
+            相對勢能：10.0 kJ mol⁻¹
+          </text>
+
+          <line
+            x1="85"
+            y1="218"
+            x2="715"
+            y2="218"
+            stroke="#94a3b8"
+            stroke-width="3"
+            marker-end="url(#arrowHead)"
+          ></line>
+
+          <text
+            id="bottomOutcome"
+            class="outcome-label"
+            x="400"
+            y="245"
+          >
+            最終結果：A–B + C
+          </text>
+        </svg>
+
+      </article>
+
+      <!-- 控制面板 -->
+      <aside class="control-card">
+
+        <div class="button-row">
+          <button
+            id="playButton"
+            class="auto-fit-text"
+            data-min-font="8"
+            data-max-font="18"
+            data-single-line="true"
+          >
+            ▶ 播放
+          </button>
+
+          <button
+            id="pauseButton"
+            class="auto-fit-text"
+            data-min-font="8"
+            data-max-font="18"
+            data-single-line="true"
+          >
+            ❚❚ 暫停
+          </button>
+
+          <button
+            id="resetButton"
+            class="auto-fit-text"
+            data-min-font="8"
+            data-max-font="18"
+            data-single-line="true"
+          >
+            ↺ 重設
+          </button>
+        </div>
+
+        <div class="slider-group progress-slider-group">
+
+          <div class="slider-label-box auto-fit-container">
+            <label
+              for="reactionSlider"
+              class="auto-fit-text"
+              data-min-font="8"
+              data-max-font="17"
+              data-single-line="true"
+            >
+              <span>動畫進度</span>
+              <span id="sliderProgressValue">0.0%</span>
+            </label>
+          </div>
+
+          <input
+            id="reactionSlider"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+          >
+        </div>
+
+        <div class="progress-container">
+
+          <div class="progress-track">
+            <div
+              id="progressBar"
+              class="progress-bar"
+            ></div>
+          </div>
+
+          <div
+            class="progress-labels auto-fit-text"
+            data-min-font="7"
+            data-max-font="14"
+            data-single-line="true"
+          >
+            <span>開始</span>
+            <span>關鍵區域</span>
+            <span>結果</span>
+          </div>
+        </div>
+
+        <div class="slider-group speed-slider-group">
+
+          <div class="slider-label-box auto-fit-container">
+            <label
+              for="speedSlider"
+              class="auto-fit-text"
+              data-min-font="8"
+              data-max-font="17"
+              data-single-line="true"
+            >
+              <span>動畫速度</span>
+
+              <span>
+                <span id="speedValue">1.00</span> 倍
+              </span>
+            </label>
+          </div>
+
+          <input
+            id="speedSlider"
+            type="range"
+            min="0.25"
+            max="2.5"
+            step="0.25"
+            value="1"
+          >
+        </div>
+
+        <div class="data-table-wrapper">
+          <table
+            id="dataTable"
+            class="data-table"
+          >
+            <tbody>
+              <tr>
+                <th>目前狀態</th>
+                <td id="stateValue">反應物</td>
+              </tr>
+
+              <tr>
+                <th>A–B 距離</th>
+                <td id="rABValue">2.65 Å</td>
+              </tr>
+
+              <tr>
+                <th>B–C 距離</th>
+                <td id="rBCValue">1.05 Å</td>
+              </tr>
+
+              <tr>
+                <th>相對勢能</th>
+                <td id="energyValue">10.0 kJ mol⁻¹</td>
+              </tr>
+
+              <tr>
+                <th>動畫進度</th>
+                <td id="progressValue">0.0%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div
+          id="statusBox"
+          class="status-box"
+        >
+          <strong id="statusTitle">
+            成功反應
+          </strong>
+
+          <span id="statusDescription">
+            A 將接近 B，越過過渡態後形成 A–B，
+            同時 B–C 鍵斷裂。
+          </span>
+        </div>
+
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    /* ======================================================
+       勢能面參數
+       ====================================================== */
+
+    const barrier = 45.0;
+    const confinement = 80.0;
+
+    const rShort = 1.05;
+    const rLong = 2.65;
+
+    const rCenter =
+      (rShort + rLong) / 2;
+
+    const rSum =
+      rShort + rLong;
+
+    const deltaR =
+      (rLong - rShort) / Math.sqrt(2);
+
+    function potentialEnergy(rAB, rBC) {
+      const q =
+        (rAB - rBC)
+        / (Math.sqrt(2) * deltaR);
+
+      const s =
+        (rAB + rBC - rSum)
+        / Math.sqrt(2);
+
+      const reactionEnergy =
+        barrier
+        * Math.pow(q * q - 1, 2);
+
+      const transverseEnergy =
+        confinement * s * s;
+
+      const reactionTilt =
+        5.0 * q;
+
+      return (
+        reactionEnergy
+        + transverseEnergy
+        + reactionTilt
+        + 5.0
+      );
+    }
+
+    /* ======================================================
+       建立 PES 網格
+       ====================================================== */
+
+    const rMin = 0.75;
+    const rMax = 3.0;
+    const gridPoints = 66;
+
+    const rABValues = [];
+    const rBCValues = [];
+    const energyGrid = [];
+
+    for (let i = 0; i < gridPoints; i++) {
+      const value =
+        rMin
+        + i * (rMax - rMin)
+        / (gridPoints - 1);
+
+      rABValues.push(value);
+      rBCValues.push(value);
+    }
+
+    for (let j = 0; j < gridPoints; j++) {
+      const row = [];
+
+      for (let i = 0; i < gridPoints; i++) {
+        row.push(
+          Math.min(
+            potentialEnergy(
+              rABValues[i],
+              rBCValues[j]
+            ),
+            140
+          )
+        );
+      }
+
+      energyGrid.push(row);
+    }
+
+    /* ======================================================
+       最低能量反應路徑
+       ====================================================== */
+
+    const mepRAB = [];
+    const mepRBC = [];
+    const mepEnergy = [];
+
+    for (let i = 0; i < 130; i++) {
+      const fraction =
+        i / 129;
+
+      const rAB =
+        rLong
+        + fraction * (rShort - rLong);
+
+      const rBC =
+        rShort
+        + fraction * (rLong - rShort);
+
+      mepRAB.push(rAB);
+      mepRBC.push(rBC);
+
+      mepEnergy.push(
+        potentialEnergy(rAB, rBC) + 1.2
+      );
+    }
+
+    const pesColorscale = [
+      [0.00, "#173b67"],
+      [0.15, "#2563a5"],
+      [0.31, "#2388a8"],
+      [0.47, "#31a89d"],
+      [0.62, "#81c66d"],
+      [0.77, "#f1d45a"],
+      [0.90, "#ed873d"],
+      [1.00, "#b91c1c"]
+    ];
+
+    /* ======================================================
+       Plotly 文字大小
+       ====================================================== */
+
+    function getPlotFontSizes() {
+      const width =
+        window.innerWidth;
+
+      const height =
+        window.innerHeight;
+
+      if (
+        width < 1100
+        || height < 700
+      ) {
+        return {
+          axis: 8,
+          tick: 7,
+          colorbar: 7,
+          state: 8
+        };
+      }
+
+      if (
+        width < 1500
+        || height < 850
+      ) {
+        return {
+          axis: 10,
+          tick: 8,
+          colorbar: 8,
+          state: 9
+        };
+      }
+
+      return {
+        axis: 13,
+        tick: 11,
+        colorbar: 10,
+        state: 11
+      };
+    }
+
+    let plotFontSizes =
+      getPlotFontSizes();
+
+    /* ======================================================
+       3D 勢能面
+       ====================================================== */
+
+    const surface3D = {
+      type: "surface",
+
+      x: rABValues,
+      y: rBCValues,
+      z: energyGrid,
+
+      colorscale: pesColorscale,
+
+      cmin: 0,
+      cmax: 140,
+
+      opacity: 0.93,
+
+      colorbar: {
+        title: {
+          text: "kJ mol⁻¹",
+          font: {
+            size: plotFontSizes.colorbar
+          }
+        },
+
+        tickfont: {
+          size: plotFontSizes.tick
+        },
+
+        thickness: 10,
+        len: 0.58,
+        x: 0.96
+      },
+
+      contours: {
+        z: {
+          show: true,
+          usecolormap: true,
+
+          project: {
+            z: true
+          }
+        }
+      },
+
+      hovertemplate:
+        "A–B 距離 = %{x:.2f} Å<br>"
+        + "B–C 距離 = %{y:.2f} Å<br>"
+        + "勢能 = %{z:.1f} kJ mol⁻¹"
+        + "<extra></extra>",
+
+      showscale: true
+    };
+
+    const mep3D = {
+      type: "scatter3d",
+      mode: "lines",
+
+      x: mepRAB,
+      y: mepRBC,
+      z: mepEnergy,
+
+      line: {
+        color: "#111827",
+        width: 6,
+        dash: "dash"
+      },
+
+      hoverinfo: "skip"
+    };
+
+    const scenarioPath3D = {
+      type: "scatter3d",
+      mode: "lines",
+
+      x: [rLong],
+      y: [rShort],
+      z: [
+        potentialEnergy(rLong, rShort)
+        + 2.5
+      ],
+
+      line: {
+        color: "#f97316",
+        width: 8
+      },
+
+      hoverinfo: "skip"
+    };
+
+    const movingPoint3D = {
+      type: "scatter3d",
+      mode: "markers",
+
+      x: [rLong],
+      y: [rShort],
+      z: [
+        potentialEnergy(rLong, rShort)
+        + 5
+      ],
+
+      marker: {
+        size: 8,
+        color: "#00e5ff",
+
+        line: {
+          color: "#ffffff",
+          width: 2
+        }
+      },
+
+      hovertemplate:
+        "<b>目前構型</b><br>"
+        + "A–B 距離 = %{x:.2f} Å<br>"
+        + "B–C 距離 = %{y:.2f} Å"
+        + "<extra></extra>"
+    };
+
+    function createLayout3D() {
+      plotFontSizes =
+        getPlotFontSizes();
+
+      return {
+        autosize: true,
+
+        margin: {
+          l: 0,
+          r: 0,
+          b: 0,
+          t: 0
+        },
+
+        showlegend: false,
+
+        scene: {
+          xaxis: {
+            title: {
+              text: "A–B 距離 (Å)",
+              font: {
+                size: plotFontSizes.axis
+              }
+            },
+
+            tickfont: {
+              size: plotFontSizes.tick
+            },
+
+            range: [rMin, rMax]
+          },
+
+          yaxis: {
+            title: {
+              text: "B–C 距離 (Å)",
+              font: {
+                size: plotFontSizes.axis
+              }
+            },
+
+            tickfont: {
+              size: plotFontSizes.tick
+            },
+
+            range: [rMin, rMax]
+          },
+
+          zaxis: {
+            title: {
+              text: "勢能",
+              font: {
+                size: plotFontSizes.axis
+              }
+            },
+
+            tickfont: {
+              size: plotFontSizes.tick
+            },
+
+            range: [0, 145]
+          },
+
+          camera: {
+            eye: {
+              x: 1.48,
+              y: 1.48,
+              z: 1.02
+            }
+          },
+
+          aspectratio: {
+            x: 1,
+            y: 1,
+            z: 0.68
+          }
+        },
+
+        paper_bgcolor: "#ffffff",
+
+        uirevision: "keep-camera"
+      };
+    }
+
+    const plotConfig = {
+      responsive: true,
+      displaylogo: false,
+      scrollZoom: true,
+
+      modeBarButtonsToRemove: [
+        "select2d",
+        "lasso2d"
+      ]
+    };
+
+    Plotly.newPlot(
+      "pes3D",
+      [
+        surface3D,
+        mep3D,
+        scenarioPath3D,
+        movingPoint3D
+      ],
+      createLayout3D(),
+      plotConfig
+    );
+
+    /* ======================================================
+       2D 等高線圖
+       ====================================================== */
+
+    const contour2D = {
+      type: "contour",
+
+      x: rABValues,
+      y: rBCValues,
+      z: energyGrid,
+
+      colorscale: pesColorscale,
+
+      zmin: 0,
+      zmax: 140,
+
+      contours: {
+        coloring: "heatmap",
+        showlabels: true,
+
+        start: 0,
+        end: 140,
+        size: 10,
+
+        labelfont: {
+          size: plotFontSizes.tick,
+          color: "#ffffff"
+        }
+      },
+
+      line: {
+        color: "rgba(255,255,255,0.56)",
+        width: 1
+      },
+
+      colorbar: {
+        title: {
+          text: "kJ mol⁻¹",
+          font: {
+            size: plotFontSizes.colorbar
+          }
+        },
+
+        tickfont: {
+          size: plotFontSizes.tick
+        },
+
+        thickness: 10,
+        len: 0.68,
+        x: 1.01
+      },
+
+      hovertemplate:
+        "A–B 距離 = %{x:.2f} Å<br>"
+        + "B–C 距離 = %{y:.2f} Å<br>"
+        + "勢能 = %{z:.1f} kJ mol⁻¹"
+        + "<extra></extra>"
+    };
+
+    const mep2D = {
+      type: "scatter",
+      mode: "lines",
+
+      x: mepRAB,
+      y: mepRBC,
+
+      line: {
+        color: "#111827",
+        width: 3,
+        dash: "dash"
+      },
+
+      hoverinfo: "skip"
+    };
+
+    const scenarioPath2D = {
+      type: "scatter",
+      mode: "lines",
+
+      x: [rLong],
+      y: [rShort],
+
+      line: {
+        color: "#f97316",
+        width: 4
+      },
+
+      hoverinfo: "skip"
+    };
+
+    const keyStates2D = {
+      type: "scatter",
+      mode: "markers+text",
+
+      x: [
+        rLong,
+        rCenter,
+        rShort
+      ],
+
+      y: [
+        rShort,
+        rCenter,
+        rLong
+      ],
+
+      text: [
+        "反應物",
+        "過渡態",
+        "產物"
+      ],
+
+      textposition: [
+        "top center",
+        "top center",
+        "bottom center"
+      ],
+
+      textfont: {
+        size: plotFontSizes.state,
+        color: "#111827"
+      },
+
+      marker: {
+        size: [9, 12, 9],
+
+        color: [
+          "#2563eb",
+          "#ef4444",
+          "#16a34a"
+        ],
+
+        symbol: [
+          "circle",
+          "diamond",
+          "circle"
+        ],
+
+        line: {
+          color: "#ffffff",
+          width: 2
+        }
+      },
+
+      hoverinfo: "skip"
+    };
+
+    const movingPoint2D = {
+      type: "scatter",
+      mode: "markers",
+
+      x: [rLong],
+      y: [rShort],
+
+      marker: {
+        size: 16,
+        color: "#00e5ff",
+
+        line: {
+          color: "#ffffff",
+          width: 3
+        }
+      },
+
+      hovertemplate:
+        "<b>目前構型</b><br>"
+        + "A–B 距離 = %{x:.2f} Å<br>"
+        + "B–C 距離 = %{y:.2f} Å"
+        + "<extra></extra>"
+    };
+
+    function createLayout2D() {
+      plotFontSizes =
+        getPlotFontSizes();
+
+      return {
+        autosize: true,
+
+        margin: {
+          l: 50,
+          r: 9,
+          b: 42,
+          t: 2
+        },
+
+        xaxis: {
+          title: {
+            text: "A–B 距離 (Å)",
+            font: {
+              size: plotFontSizes.axis
+            }
+          },
+
+          tickfont: {
+            size: plotFontSizes.tick
+          },
+
+          range: [rMin, rMax],
+
+          scaleanchor: "y",
+          scaleratio: 1,
+
+          zeroline: false
+        },
+
+        yaxis: {
+          title: {
+            text: "B–C 距離 (Å)",
+            font: {
+              size: plotFontSizes.axis
+            }
+          },
+
+          tickfont: {
+            size: plotFontSizes.tick
+          },
+
+          range: [rMin, rMax],
+
+          zeroline: false
+        },
+
+        showlegend: false,
+
+        paper_bgcolor: "#ffffff",
+        plot_bgcolor: "#ffffff",
+
+        uirevision: "keep-zoom"
+      };
+    }
+
+    Plotly.newPlot(
+      "pes2D",
+      [
+        contour2D,
+        mep2D,
+        scenarioPath2D,
+        keyStates2D,
+        movingPoint2D
+      ],
+      createLayout2D(),
+      plotConfig
+    );
+
+    /* ======================================================
+       取得 HTML 元件
+       ====================================================== */
+
+    const scenarioSelect =
+      document.getElementById("scenarioSelect");
+
+    const playButton =
+      document.getElementById("playButton");
+
+    const pauseButton =
+      document.getElementById("pauseButton");
+
+    const resetButton =
+      document.getElementById("resetButton");
+
+    const reactionSlider =
+      document.getElementById("reactionSlider");
+
+    const speedSlider =
+      document.getElementById("speedSlider");
+
+    const speedValue =
+      document.getElementById("speedValue");
+
+    const sliderProgressValue =
+      document.getElementById("sliderProgressValue");
+
+    const progressBar =
+      document.getElementById("progressBar");
+
+    const animationTitle =
+      document.getElementById("animationTitle");
+
+    const headerReaction =
+      document.getElementById("headerReaction");
+
+    const stateLabel =
+      document.getElementById("stateLabel");
+
+    const daggerLabel =
+      document.getElementById("daggerLabel");
+
+    const bottomOutcome =
+      document.getElementById("bottomOutcome");
+
+    const atomA =
+      document.getElementById("atomA");
+
+    const atomB =
+      document.getElementById("atomB");
+
+    const atomC =
+      document.getElementById("atomC");
+
+    const labelA =
+      document.getElementById("labelA");
+
+    const labelB =
+      document.getElementById("labelB");
+
+    const labelC =
+      document.getElementById("labelC");
+
+    const bondAB =
+      document.getElementById("bondAB");
+
+    const bondBC =
+      document.getElementById("bondBC");
+
+    const distanceAB =
+      document.getElementById("distanceAB");
+
+    const distanceBC =
+      document.getElementById("distanceBC");
+
+    const svgEnergyLabel =
+      document.getElementById("svgEnergyLabel");
+
+    const stateValue =
+      document.getElementById("stateValue");
+
+    const rABValue =
+      document.getElementById("rABValue");
+
+    const rBCValue =
+      document.getElementById("rBCValue");
+
+    const energyValue =
+      document.getElementById("energyValue");
+
+    const progressValue =
+      document.getElementById("progressValue");
+
+    const statusBox =
+      document.getElementById("statusBox");
+
+    const statusTitle =
+      document.getElementById("statusTitle");
+
+    const statusDescription =
+      document.getElementById("statusDescription");
+
+    const dataTable =
+      document.getElementById("dataTable");
+
+    /* ======================================================
+       動畫基本函式
+       ====================================================== */
+
+    let animationRunning = false;
+    let animationProgress = 0;
+    let lastTimestamp = null;
+
+    let previousStatusName = "";
+    let previousStatusDescription = "";
+
+    const baseDuration = 8500;
+
+    function clamp(
+      value,
+      minimum,
+      maximum
+    ) {
+      return Math.max(
+        minimum,
+        Math.min(maximum, value)
+      );
+    }
+
+    function lerp(
+      start,
+      end,
+      fraction
+    ) {
+      return (
+        start
+        + (end - start) * fraction
+      );
+    }
+
+    function smoothStep(value) {
+      value =
+        clamp(value, 0, 1);
+
+      return (
+        value
+        * value
+        * (3 - 2 * value)
+      );
+    }
+
+    function goAndReturn(
+      time,
+      maximum
+    ) {
+      if (time <= 0.5) {
+        return (
+          maximum
+          * smoothStep(time * 2)
+        );
+      }
+
+      return (
+        maximum
+        * smoothStep((1 - time) * 2)
+      );
+    }
+
+    /* ======================================================
+       反應情境運動模型
+       ====================================================== */
+
+    function getScenarioState(
+      type,
+      time
+    ) {
+      let reactionCoordinate = 0;
+      let pathOffset = 0;
+
+      let xA = 95;
+      let yA = 130;
+
+      let xB = 400;
+      let yB = 130;
+
+      let xC = 515;
+      let yC = 130;
+
+      let bondABValue = 0;
+      let bondBCValue = 1;
+
+      let stateName = "";
+      let description = "";
+      let stateColor = "#2563eb";
+
+      if (type === "success") {
+        reactionCoordinate =
+          smoothStep(time);
+
+        xA =
+          lerp(
+            95,
+            290,
+            reactionCoordinate
+          );
+
+        xC =
+          lerp(
+            515,
+            705,
+            reactionCoordinate
+          );
+
+        bondABValue =
+          reactionCoordinate;
+
+        bondBCValue =
+          1 - reactionCoordinate;
+
+        if (time < 0.38) {
+          stateName =
+            "接近過渡態";
+
+          description =
+            "A 接近 B，A–B 鍵開始形成，B–C 鍵開始伸長。";
+
+          stateColor =
+            "#2563eb";
+        } else if (time <= 0.62) {
+          stateName =
+            "過渡態附近";
+
+          description =
+            "A–B 鍵部分形成，B–C 鍵部分斷裂。系統位於最低能量反應路徑的最高能量區域。";
+
+          stateColor =
+            "#dc2626";
+        } else {
+          stateName =
+            "成功形成產物";
+
+          description =
+            "系統成功越過過渡態，A–B 新鍵形成，B–C 舊鍵斷裂，最後得到 A–B + C。";
+
+          stateColor =
+            "#16a34a";
+        }
+      }
+
+      if (type === "lowEnergy") {
+        reactionCoordinate =
+          goAndReturn(time, 0.34);
+
+        xA =
+          lerp(
+            95,
+            205,
+            reactionCoordinate / 0.34
+          );
+
+        xC =
+          515
+          + 30 * Math.sin(Math.PI * time);
+
+        bondABValue =
+          reactionCoordinate * 0.65;
+
+        bondBCValue =
+          1 - reactionCoordinate * 0.25;
+
+        stateName =
+          time < 0.5
+            ? "接近能障"
+            : "能量不足，返回反應物";
+
+        description =
+          time < 0.5
+            ? "A 正在接近 B，但系統的碰撞能量不足以到達過渡態。"
+            : "系統未能越過活化能障，因此 A 再次遠離 B，B–C 鍵恢復，最後返回反應物。";
+
+        stateColor =
+          "#d97706";
+      }
+
+      if (type === "wrongAngle") {
+        const approach =
+          goAndReturn(time, 0.38);
+
+        reactionCoordinate =
+          approach * 0.45;
+
+        pathOffset =
+          0.45
+          * Math.sin(Math.PI * time);
+
+        xA =
+          lerp(
+            110,
+            310,
+            approach / 0.38
+          );
+
+        yA =
+          72
+          + 95 * Math.sin(Math.PI * time);
+
+        bondABValue =
+          approach * 0.25;
+
+        bondBCValue =
+          1 - approach * 0.08;
+
+        stateName =
+          time < 0.5
+            ? "側向碰撞"
+            : "碰撞後偏轉";
+
+        description =
+          time < 0.5
+            ? "A 從不利的側向角度接近 B，原子排列偏離有效反應所需的幾何方向。"
+            : "由於碰撞方向不合適，A–B 未能形成有效鍵結，A 碰撞後偏轉並離開。";
+
+        stateColor =
+          "#7c3aed";
+      }
+
+      if (type === "recrossing") {
+        if (time <= 0.55) {
+          reactionCoordinate =
+            0.62
+            * smoothStep(time / 0.55);
+        } else {
+          reactionCoordinate =
+            0.62
+            * smoothStep(
+              (1 - time) / 0.45
+            );
+        }
+
+        xA =
+          lerp(
+            95,
+            260,
+            reactionCoordinate / 0.62
+          );
+
+        xC =
+          lerp(
+            515,
+            620,
+            reactionCoordinate / 0.62
+          );
+
+        bondABValue =
+          reactionCoordinate;
+
+        bondBCValue =
+          1 - reactionCoordinate * 0.8;
+
+        stateName =
+          time < 0.55
+            ? "到達過渡態附近"
+            : "發生回穿";
+
+        description =
+          time < 0.55
+            ? "系統接近或短暫穿越過渡態分隔面，A–B 部分形成，B–C 部分斷裂。"
+            : "穿越分隔面後，原子運動方向未能持續朝向產物，因此系統回穿並返回反應物區域。";
+
+        stateColor =
+          "#dc2626";
+      }
+
+      if (type === "breakOnly") {
+        reactionCoordinate =
+          Math.min(
+            0.72,
+            smoothStep(time) * 0.72
+          );
+
+        xA =
+          lerp(
+            95,
+            215,
+            smoothStep(time)
+          );
+
+        xC =
+          lerp(
+            515,
+            720,
+            smoothStep(time)
+          );
+
+        bondBCValue =
+          1 - smoothStep(time);
+
+        bondABValue =
+          0.3
+          * Math.sin(Math.PI * time);
+
+        stateName =
+          time < 0.65
+            ? "B–C 正在斷裂"
+            : "形成三個分離原子";
+
+        description =
+          time < 0.65
+            ? "碰撞能量有效進入 B–C 伸縮運動，使 B–C 鍵逐漸斷裂，但 A–B 尚未形成穩定鍵結。"
+            : "B–C 鍵已斷裂，但 A–B 新鍵形成失敗，因此最後得到彼此分離的 A、B、C。";
+
+        stateColor =
+          "#d97706";
+      }
+
+      if (type === "productDissociation") {
+        if (time < 0.68) {
+          reactionCoordinate =
+            smoothStep(time / 0.68);
+
+          xA =
+            lerp(
+              95,
+              290,
+              reactionCoordinate
+            );
+
+          xC =
+            lerp(
+              515,
+              700,
+              reactionCoordinate
+            );
+
+          bondABValue =
+            reactionCoordinate;
+
+          bondBCValue =
+            1 - reactionCoordinate;
+        } else {
+          reactionCoordinate = 1;
+
+          const split =
+            smoothStep(
+              (time - 0.68) / 0.32
+            );
+
+          xA =
+            lerp(
+              290,
+              120,
+              split
+            );
+
+          xC = 700;
+
+          bondABValue =
+            1 - split;
+
+          bondBCValue = 0;
+        }
+
+        stateName =
+          time < 0.68
+            ? "形成高內能 A–B*"
+            : "A–B* 再次解離";
+
+        description =
+          time < 0.68
+            ? "A–B 新鍵已形成，B–C 鍵已斷裂，但生成的 A–B* 保留大量振動內能。"
+            : "A–B* 的內能未能有效耗散，因此剛形成的 A–B 鍵再次斷裂，最後形成 A + B + C。";
+
+        stateColor =
+          time < 0.68
+            ? "#16a34a"
+            : "#dc2626";
+      }
+
+      if (type === "recombination") {
+        let separation;
+
+        if (time <= 0.55) {
+          separation =
+            smoothStep(time / 0.55);
+        } else {
+          separation =
+            smoothStep(
+              (1 - time) / 0.45
+            );
+        }
+
+        reactionCoordinate =
+          0.22 * separation;
+
+        xA =
+          lerp(
+            95,
+            170,
+            separation
+          );
+
+        xC =
+          lerp(
+            515,
+            665,
+            separation
+          );
+
+        bondABValue =
+          0.12 * separation;
+
+        bondBCValue =
+          1 - separation;
+
+        stateName =
+          time < 0.55
+            ? "B–C 暫時斷裂"
+            : "B 與 C 重新結合";
+
+        description =
+          time < 0.55
+            ? "B–C 鍵被拉長並短暫斷裂，但 B 與 C 尚未真正遠離彼此。"
+            : "B 與 C 未能成功逃離彼此的作用範圍，因此再次接近並重新形成 B–C 鍵。";
+
+        stateColor =
+          "#7c3aed";
+      }
+
+      if (type === "vibration") {
+        const collision =
+          goAndReturn(time, 0.24);
+
+        const vibration =
+          time > 0.38
+            ? Math.sin(
+                (time - 0.38)
+                * 12
+                * Math.PI
+              )
+            : 0;
+
+        reactionCoordinate =
+          collision * 0.25;
+
+        xA =
+          lerp(
+            95,
+            205,
+            collision / 0.24
+          );
+
+        xC =
+          515
+          + 28
+          * vibration
+          * Math.min(
+              1,
+              Math.max(
+                0,
+                (time - 0.38) / 0.12
+              )
+            );
+
+        bondABValue =
+          collision * 0.2;
+
+        bondBCValue =
+          0.82
+          + 0.18
+          * Math.cos(
+              (time - 0.38)
+              * 12
+              * Math.PI
+            );
+
+        stateName =
+          time < 0.42
+            ? "非彈性碰撞"
+            : "B–C 振動激發";
+
+        description =
+          time < 0.42
+            ? "A 與 B–C 發生非彈性碰撞，部分平移能量開始轉移至 B–C 的內部振動。"
+            : "碰撞能量轉移至 B–C 伸縮振動，使鍵長週期性改變，但能量仍不足以讓 B–C 完全斷裂。";
+
+        stateColor =
+          "#2563eb";
+      }
+
+      let rAB =
+        lerp(
+          rLong,
+          rShort,
+          clamp(reactionCoordinate, 0, 1)
+        );
+
+      let rBC =
+        lerp(
+          rShort,
+          rLong,
+          clamp(reactionCoordinate, 0, 1)
+        );
+
+      if (type === "wrongAngle") {
+        rAB += pathOffset;
+        rBC += pathOffset;
+      }
+
+      if (
+        type === "breakOnly"
+        && time > 0.65
+      ) {
+        rAB =
+          lerp(
+            1.9,
+            2.75,
+            (time - 0.65) / 0.35
+          );
+
+        rBC =
+          lerp(
+            2.0,
+            2.85,
+            (time - 0.65) / 0.35
+          );
+      }
+
+      if (
+        type === "productDissociation"
+        && time > 0.68
+      ) {
+        rAB =
+          lerp(
+            rShort,
+            2.75,
+            (time - 0.68) / 0.32
+          );
+
+        rBC = rLong;
+      }
+
+      return {
+        rAB:
+          clamp(rAB, rMin, rMax),
+
+        rBC:
+          clamp(rBC, rMin, rMax),
+
+        xA,
+        yA,
+
+        xB,
+        yB,
+
+        xC,
+        yC,
+
+        bondAB:
+          clamp(bondABValue, 0, 1),
+
+        bondBC:
+          clamp(bondBCValue, 0, 1),
+
+        stateName,
+        description,
+        stateColor
+      };
+    }
+
+    /* ======================================================
+       情境資訊
+       ====================================================== */
+
+    const scenarioInformation = {
+      success: {
+        title:
+          "成功反應：A–B 成鍵，B–C 斷鍵",
+
+        reaction:
+          "A + B–C → [A···B···C]‡ → A–B + C",
+
+        outcome:
+          "最終結果：A–B + C"
+      },
+
+      lowEnergy: {
+        title:
+          "失敗反應：碰撞能量不足",
+
+        reaction:
+          "A + B–C → 接近能障 → A + B–C",
+
+        outcome:
+          "最終結果：返回反應物 A + B–C"
+      },
+
+      wrongAngle: {
+        title:
+          "失敗反應：碰撞方向錯誤",
+
+        reaction:
+          "A + B–C → 側向碰撞 → A + B–C",
+
+        outcome:
+          "最終結果：A–B 未成鍵，B–C 保持完整"
+      },
+
+      recrossing: {
+        title:
+          "過渡態回穿：到達分隔面後返回",
+
+        reaction:
+          "A + B–C → [A···B···C]‡ → A + B–C",
+
+        outcome:
+          "最終結果：回穿至反應物"
+      },
+
+      breakOnly: {
+        title:
+          "B–C 斷鍵成功，但 A–B 成鍵失敗",
+
+        reaction:
+          "A + B–C → A + B + C",
+
+        outcome:
+          "最終結果：A、B、C 三者分離"
+      },
+
+      productDissociation: {
+        title:
+          "A–B 新鍵形成後再次解離",
+
+        reaction:
+          "A + B–C → A–B* + C → A + B + C",
+
+        outcome:
+          "最終結果：高內能 A–B* 再次解離"
+      },
+
+      recombination: {
+        title:
+          "B–C 暫時斷裂後重新結合",
+
+        reaction:
+          "B–C → B···C → B–C",
+
+        outcome:
+          "最終結果：B–C 重新形成"
+      },
+
+      vibration: {
+        title:
+          "碰撞造成 B–C 振動激發，但沒有反應",
+
+        reaction:
+          "A + B–C(v=0) → A + B–C(v>0)",
+
+        outcome:
+          "最終結果：B–C 振動激發"
+      }
+    };
+
+    /* ======================================================
+       一般 HTML 文字自動適應
+       ====================================================== */
+
+    function fitTextElement(element) {
+      if (!element) {
+        return;
+      }
+
+      const parent =
+        element.parentElement;
+
+      if (!parent) {
+        return;
+      }
+
+      const minSize =
+        Number(
+          element.dataset.minFont
+          || 8
+        );
+
+      const maxSize =
+        Number(
+          element.dataset.maxFont
+          || 32
+        );
+
+      const singleLine =
+        element.dataset.singleLine
+        === "true";
+
+      if (
+        parent.clientWidth <= 0
+        || parent.clientHeight <= 0
+      ) {
+        return;
+      }
+
+      const previousWhiteSpace =
+        element.style.whiteSpace;
+
+      if (singleLine) {
+        element.style.whiteSpace =
+          "nowrap";
+      }
+
+      let low = minSize;
+      let high = maxSize;
+      let best = minSize;
+
+      for (let i = 0; i < 14; i++) {
+        const testSize =
+          (low + high) / 2;
+
+        element.style.fontSize =
+          testSize + "px";
+
+        const fitsWidth =
+          element.scrollWidth
+          <= parent.clientWidth + 1;
+
+        const fitsHeight =
+          element.scrollHeight
+          <= parent.clientHeight + 1;
+
+        if (
+          fitsWidth
+          && fitsHeight
+        ) {
+          best = testSize;
+          low = testSize;
+        } else {
+          high = testSize;
+        }
+      }
+
+      element.style.fontSize =
+        Math.max(
+          minSize,
+          best * 0.97
+        ) + "px";
+
+      if (!singleLine) {
+        element.style.whiteSpace =
+          previousWhiteSpace;
+      }
+    }
+
+    function fitAllGeneralText() {
+      document
+        .querySelectorAll(
+          ".auto-fit-text"
+        )
+        .forEach(
+          function (element) {
+            fitTextElement(element);
+          }
+        );
+    }
+
+    /* ======================================================
+       下拉選單字型自動適應
+       ====================================================== */
+
+    function fitSelectText() {
+      const wrapper =
+        scenarioSelect.parentElement;
+
+      if (
+        !wrapper
+        || wrapper.clientWidth <= 0
+        || wrapper.clientHeight <= 0
+      ) {
+        return;
+      }
+
+      const minSize = 9;
+      const maxSize = 18;
+
+      let low = minSize;
+      let high = maxSize;
+      let best = minSize;
+
+      for (let i = 0; i < 12; i++) {
+        const testSize =
+          (low + high) / 2;
+
+        scenarioSelect.style.fontSize =
+          testSize + "px";
+
+        const estimatedWidth =
+          scenarioSelect
+            .options[
+              scenarioSelect.selectedIndex
+            ]
+            .text
+            .length
+          * testSize
+          * 0.9
+          + 40;
+
+        const fitsWidth =
+          estimatedWidth
+          <= wrapper.clientWidth;
+
+        const fitsHeight =
+          scenarioSelect.scrollHeight
+          <= wrapper.clientHeight + 3;
+
+        if (
+          fitsWidth
+          && fitsHeight
+        ) {
+          best = testSize;
+          low = testSize;
+        } else {
+          high = testSize;
+        }
+      }
+
+      scenarioSelect.style.fontSize =
+        Math.max(
+          minSize,
+          best * 0.96
+        ) + "px";
+    }
+
+    /* ======================================================
+       資料表格字型自動適應
+       ====================================================== */
+
+    function fitDataTableText() {
+      const wrapper =
+        dataTable.parentElement;
+
+      if (
+        !wrapper
+        || wrapper.clientWidth <= 0
+        || wrapper.clientHeight <= 0
+      ) {
+        return;
+      }
+
+      const minSize = 8;
+      const maxSize = 20;
+
+      let low = minSize;
+      let high = maxSize;
+      let best = minSize;
+
+      for (let i = 0; i < 13; i++) {
+        const testSize =
+          (low + high) / 2;
+
+        dataTable.style.fontSize =
+          testSize + "px";
+
+        const fitsWidth =
+          dataTable.scrollWidth
+          <= wrapper.clientWidth + 1;
+
+        const fitsHeight =
+          dataTable.scrollHeight
+          <= wrapper.clientHeight + 1;
+
+        if (
+          fitsWidth
+          && fitsHeight
+        ) {
+          best = testSize;
+          low = testSize;
+        } else {
+          high = testSize;
+        }
+      }
+
+      dataTable.style.fontSize =
+        Math.max(
+          minSize,
+          best * 0.97
+        ) + "px";
+    }
+
+    /* ======================================================
+       事件說明字型自動適應
+       ====================================================== */
+
+    function fitStatusText() {
+      if (
+        statusBox.clientWidth <= 0
+        || statusBox.clientHeight <= 0
+      ) {
+        return;
+      }
+
+      const minSize = 10;
+      const maxSize = 48;
+
+      let low = minSize;
+      let high = maxSize;
+      let best = minSize;
+
+      for (let i = 0; i < 16; i++) {
+        const testSize =
+          (low + high) / 2;
+
+        statusBox.style.fontSize =
+          testSize + "px";
+
+        const fitsWidth =
+          statusBox.scrollWidth
+          <= statusBox.clientWidth + 1;
+
+        const fitsHeight =
+          statusBox.scrollHeight
+          <= statusBox.clientHeight + 1;
+
+        if (
+          fitsWidth
+          && fitsHeight
+        ) {
+          best = testSize;
+          low = testSize;
+        } else {
+          high = testSize;
+        }
+      }
+
+      statusBox.style.fontSize =
+        Math.max(
+          minSize,
+          best * 0.98
+        ) + "px";
+    }
+
+    /* ======================================================
+       SVG 文字依動畫區域大小調整
+       ====================================================== */
+
+    function fitSvgText() {
+      const svgWidth =
+        document
+          .getElementById("moleculeSvg")
+          .clientWidth;
+
+      const svgHeight =
+        document
+          .getElementById("moleculeSvg")
+          .clientHeight;
+
+      if (
+        svgWidth <= 0
+        || svgHeight <= 0
+      ) {
+        return;
+      }
+
+      const scale =
+        clamp(
+          Math.min(
+            svgWidth / 800,
+            svgHeight / 260
+          ),
+          0.55,
+          1.45
+        );
+
+      /*
+       * SVG 具有 viewBox，
+       * 因此只需要有限度調整字型，
+       * 避免過度放大。
+       */
+      stateLabel.style.fontSize =
+        clamp(
+          19 * scale,
+          14,
+          25
+        ) + "px";
+
+      distanceAB.style.fontSize =
+        clamp(
+          13 * scale,
+          10,
+          18
+        ) + "px";
+
+      distanceBC.style.fontSize =
+        clamp(
+          13 * scale,
+          10,
+          18
+        ) + "px";
+
+      svgEnergyLabel.style.fontSize =
+        clamp(
+          13 * scale,
+          10,
+          18
+        ) + "px";
+
+      bottomOutcome.style.fontSize =
+        clamp(
+          14 * scale,
+          10,
+          19
+        ) + "px";
+
+      labelA.style.fontSize =
+        clamp(
+          23 * scale,
+          17,
+          30
+        ) + "px";
+
+      labelB.style.fontSize =
+        clamp(
+          23 * scale,
+          17,
+          30
+        ) + "px";
+
+      labelC.style.fontSize =
+        clamp(
+          23 * scale,
+          17,
+          30
+        ) + "px";
+
+      daggerLabel.style.fontSize =
+        clamp(
+          28 * scale,
+          20,
+          36
+        ) + "px";
+    }
+
+    function fitAllText() {
+      fitAllGeneralText();
+      fitSelectText();
+      fitDataTableText();
+      fitStatusText();
+      fitSvgText();
+    }
+
+    /* ======================================================
+       更新動畫
+       ====================================================== */
+
+    const displayedPathRAB = [];
+    const displayedPathRBC = [];
+    const displayedPathEnergy = [];
+
+    function updateAnimation(time) {
+      time =
+        clamp(time, 0, 1);
+
+      animationProgress = time;
+
+      const state =
+        getScenarioState(
+          scenarioSelect.value,
+          time
+        );
+
+      const energy =
+        Math.min(
+          potentialEnergy(
+            state.rAB,
+            state.rBC
+          ),
+          140
+        );
+
+      atomA.setAttribute(
+        "cx",
+        state.xA
+      );
+
+      atomA.setAttribute(
+        "cy",
+        state.yA
+      );
+
+      labelA.setAttribute(
+        "x",
+        state.xA
+      );
+
+      labelA.setAttribute(
+        "y",
+        state.yA
+      );
+
+      atomB.setAttribute(
+        "cx",
+        state.xB
+      );
+
+      atomB.setAttribute(
+        "cy",
+        state.yB
+      );
+
+      labelB.setAttribute(
+        "x",
+        state.xB
+      );
+
+      labelB.setAttribute(
+        "y",
+        state.yB
+      );
+
+      atomC.setAttribute(
+        "cx",
+        state.xC
+      );
+
+      atomC.setAttribute(
+        "cy",
+        state.yC
+      );
+
+      labelC.setAttribute(
+        "x",
+        state.xC
+      );
+
+      labelC.setAttribute(
+        "y",
+        state.yC
+      );
+
+      bondAB.setAttribute(
+        "x1",
+        state.xA + 28
+      );
+
+      bondAB.setAttribute(
+        "y1",
+        state.yA
+      );
+
+      bondAB.setAttribute(
+        "x2",
+        state.xB - 37
+      );
+
+      bondAB.setAttribute(
+        "y2",
+        state.yB
+      );
+
+      bondBC.setAttribute(
+        "x1",
+        state.xB + 37
+      );
+
+      bondBC.setAttribute(
+        "y1",
+        state.yB
+      );
+
+      bondBC.setAttribute(
+        "x2",
+        state.xC - 40
+      );
+
+      bondBC.setAttribute(
+        "y2",
+        state.yC
+      );
+
+      bondAB.setAttribute(
+        "stroke-width",
+        2 + 10 * state.bondAB
+      );
+
+      bondAB.setAttribute(
+        "opacity",
+        0.12 + 0.88 * state.bondAB
+      );
+
+      bondAB.setAttribute(
+        "stroke-dasharray",
+        state.bondAB > 0.72
+          ? "0"
+          : "10 9"
+      );
+
+      bondBC.setAttribute(
+        "stroke-width",
+        2 + 10 * state.bondBC
+      );
+
+      bondBC.setAttribute(
+        "opacity",
+        0.12 + 0.88 * state.bondBC
+      );
+
+      bondBC.setAttribute(
+        "stroke-dasharray",
+        state.bondBC > 0.72
+          ? "0"
+          : "10 9"
+      );
+
+      distanceAB.setAttribute(
+        "x",
+        (state.xA + state.xB) / 2
+      );
+
+      distanceAB.setAttribute(
+        "y",
+        Math.min(
+          state.yA,
+          state.yB
+        ) - 35
+      );
+
+      distanceBC.setAttribute(
+        "x",
+        (state.xB + state.xC) / 2
+      );
+
+      distanceBC.setAttribute(
+        "y",
+        Math.min(
+          state.yB,
+          state.yC
+        ) - 35
+      );
+
+      distanceAB.textContent =
+        "A–B："
+        + state.rAB.toFixed(2)
+        + " Å";
+
+      distanceBC.textContent =
+        "B–C："
+        + state.rBC.toFixed(2)
+        + " Å";
+
+      daggerLabel.setAttribute(
+        "opacity",
+        Math.abs(
+          state.rAB - state.rBC
+        ) < 0.25
+          ? 1
+          : 0
+      );
+
+      stateLabel.textContent =
+        state.stateName;
+
+      stateLabel.setAttribute(
+        "fill",
+        state.stateColor
+      );
+
+      svgEnergyLabel.textContent =
+        "相對勢能："
+        + energy.toFixed(1)
+        + " kJ mol⁻¹";
+
+      stateValue.textContent =
+        state.stateName;
+
+      stateValue.style.color =
+        state.stateColor;
+
+      stateValue.style.fontWeight =
+        "800";
+
+      rABValue.textContent =
+        state.rAB.toFixed(2)
+        + " Å";
+
+      rBCValue.textContent =
+        state.rBC.toFixed(2)
+        + " Å";
+
+      energyValue.textContent =
+        energy.toFixed(1)
+        + " kJ mol⁻¹";
+
+      progressValue.textContent =
+        (time * 100).toFixed(1)
+        + "%";
+
+      sliderProgressValue.textContent =
+        (time * 100).toFixed(1)
+        + "%";
+
+      reactionSlider.value =
+        Math.round(time * 1000);
+
+      progressBar.style.width =
+        (time * 100)
+        + "%";
+
+      statusBox.style.borderLeftColor =
+        state.stateColor;
+
+      statusTitle.style.color =
+        state.stateColor;
+
+      if (
+        previousStatusName
+          !== state.stateName
+        || previousStatusDescription
+          !== state.description
+      ) {
+        statusTitle.textContent =
+          state.stateName;
+
+        statusDescription.textContent =
+          state.description;
+
+        previousStatusName =
+          state.stateName;
+
+        previousStatusDescription =
+          state.description;
+
+        requestAnimationFrame(
+          function () {
+            fitStatusText();
+            fitDataTableText();
+            fitSvgText();
+          }
+        );
+      }
+
+      if (
+        displayedPathRAB.length === 0
+        || time === 0
+      ) {
+        displayedPathRAB.length = 0;
+        displayedPathRBC.length = 0;
+        displayedPathEnergy.length = 0;
+      }
+
+      displayedPathRAB.push(
+        state.rAB
+      );
+
+      displayedPathRBC.push(
+        state.rBC
+      );
+
+      displayedPathEnergy.push(
+        energy + 2.5
+      );
+
+      if (
+        displayedPathRAB.length > 500
+      ) {
+        displayedPathRAB.shift();
+        displayedPathRBC.shift();
+        displayedPathEnergy.shift();
+      }
+
+      Plotly.restyle(
+        "pes3D",
+        {
+          x: [[...displayedPathRAB]],
+          y: [[...displayedPathRBC]],
+          z: [[...displayedPathEnergy]]
+        },
+        [2]
+      );
+
+      Plotly.restyle(
+        "pes3D",
+        {
+          x: [[state.rAB]],
+          y: [[state.rBC]],
+          z: [[energy + 5]]
+        },
+        [3]
+      );
+
+      Plotly.restyle(
+        "pes2D",
+        {
+          x: [[...displayedPathRAB]],
+          y: [[...displayedPathRBC]]
+        },
+        [2]
+      );
+
+      Plotly.restyle(
+        "pes2D",
+        {
+          x: [[state.rAB]],
+          y: [[state.rBC]]
+        },
+        [4]
+      );
+    }
+
+    /* ======================================================
+       切換與重設情境
+       ====================================================== */
+
+    function resetScenario() {
+      animationRunning = false;
+      animationProgress = 0;
+      lastTimestamp = null;
+
+      previousStatusName = "";
+      previousStatusDescription = "";
+
+      displayedPathRAB.length = 0;
+      displayedPathRBC.length = 0;
+      displayedPathEnergy.length = 0;
+
+      const information =
+        scenarioInformation[
+          scenarioSelect.value
+        ];
+
+      animationTitle.textContent =
+        information.title;
+
+      headerReaction.textContent =
+        information.reaction;
+
+      bottomOutcome.textContent =
+        information.outcome;
+
+      updateAnimation(0);
+
+      requestAnimationFrame(
+        fitAllText
+      );
+    }
+
+    scenarioSelect.addEventListener(
+      "change",
+      resetScenario
+    );
+
+    /* ======================================================
+       播放控制
+       ====================================================== */
+
+    function animationLoop(timestamp) {
+      if (!animationRunning) {
+        return;
+      }
+
+      if (lastTimestamp === null) {
+        lastTimestamp = timestamp;
+      }
+
+      const elapsed =
+        timestamp - lastTimestamp;
+
+      lastTimestamp = timestamp;
+
+      animationProgress +=
+        elapsed
+        * Number(speedSlider.value)
+        / baseDuration;
+
+      if (animationProgress >= 1) {
+        animationProgress = 1;
+        animationRunning = false;
+      }
+
+      updateAnimation(
+        animationProgress
+      );
+
+      if (animationRunning) {
+        requestAnimationFrame(
+          animationLoop
+        );
+      }
+    }
+
+    playButton.addEventListener(
+      "click",
+      function () {
+        if (animationProgress >= 1) {
+          resetScenario();
+        }
+
+        if (!animationRunning) {
+          animationRunning = true;
+          lastTimestamp = null;
+
+          requestAnimationFrame(
+            animationLoop
+          );
+        }
+      }
+    );
+
+    pauseButton.addEventListener(
+      "click",
+      function () {
+        animationRunning = false;
+        lastTimestamp = null;
+      }
+    );
+
+    resetButton.addEventListener(
+      "click",
+      resetScenario
+    );
+
+    /* ======================================================
+       手動進度
+       ====================================================== */
+
+    reactionSlider.addEventListener(
+      "input",
+      function () {
+        animationRunning = false;
+        lastTimestamp = null;
+
+        displayedPathRAB.length = 0;
+        displayedPathRBC.length = 0;
+        displayedPathEnergy.length = 0;
+
+        const targetTime =
+          Number(reactionSlider.value)
+          / 1000;
+
+        const samples = 60;
+
+        for (let i = 0; i < samples; i++) {
+          const sampledTime =
+            targetTime
+            * i
+            / (samples - 1);
+
+          const sampledState =
+            getScenarioState(
+              scenarioSelect.value,
+              sampledTime
+            );
+
+          const sampledEnergy =
+            Math.min(
+              potentialEnergy(
+                sampledState.rAB,
+                sampledState.rBC
+              ),
+              140
+            );
+
+          displayedPathRAB.push(
+            sampledState.rAB
+          );
+
+          displayedPathRBC.push(
+            sampledState.rBC
+          );
+
+          displayedPathEnergy.push(
+            sampledEnergy + 2.5
+          );
+        }
+
+        updateAnimation(targetTime);
+      }
+    );
+
+    /* ======================================================
+       動畫速度
+       ====================================================== */
+
+    speedSlider.addEventListener(
+      "input",
+      function () {
+        speedValue.textContent =
+          Number(
+            speedSlider.value
+          ).toFixed(2);
+
+        requestAnimationFrame(
+          fitAllGeneralText
+        );
+      }
+    );
+
+    /* ======================================================
+       圖形與文字重新調整
+       ====================================================== */
+
+    function resizePlotsAndText() {
+      const plot3D =
+        document.getElementById("pes3D");
+
+      const plot2D =
+        document.getElementById("pes2D");
+
+      if (plot3D) {
+        Plotly.Plots.resize(plot3D);
+
+        Plotly.relayout(
+          "pes3D",
+          createLayout3D()
+        );
+      }
+
+      if (plot2D) {
+        Plotly.Plots.resize(plot2D);
+
+        Plotly.relayout(
+          "pes2D",
+          createLayout2D()
+        );
+      }
+
+      requestAnimationFrame(
+        fitAllText
+      );
+    }
+
+    window.addEventListener(
+      "load",
+      function () {
+        setTimeout(
+          resizePlotsAndText,
+          180
+        );
+      }
+    );
+
+    window.addEventListener(
+      "resize",
+      function () {
+        resizePlotsAndText();
+      }
+    );
+
+    /*
+     * 監看重要區塊尺寸改變。
+     */
+    if (
+      typeof ResizeObserver
+      !== "undefined"
+    ) {
+      const resizeObserver =
+        new ResizeObserver(
+          function () {
+            requestAnimationFrame(
+              fitAllText
+            );
+          }
+        );
+
+      document
+        .querySelectorAll(
+          [
+            ".header-panel",
+            ".plots-panel",
+            ".animation-panel",
+            ".control-card",
+            ".status-box",
+            ".molecule-card"
+          ].join(",")
+        )
+        .forEach(
+          function (element) {
+            resizeObserver.observe(
+              element
+            );
+          }
+        );
+    }
+
+    /*
+     * 初始化。
+     */
+    resetScenario();
+  </script>
+</body>
+</html>
